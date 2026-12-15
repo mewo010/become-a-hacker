@@ -15,33 +15,30 @@ jobs:
 
       - name: Fetch and verify source files
         run: |
-          BASE="https://pv-df851a1ca490-a37l-59c11421-9d94-4012-bdc9-6197b51f38f8.freebuff.site"
+          set -euo pipefail
           fetch() {
             mkdir -p "$(dirname "$1")"
-            curl -fsSL --retry 4 --retry-delay 2 -o "$1" "$BASE/$1?run=$GITHUB_RUN_ID"
+            curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$1" "$2"
           }
-          fetch js/room3d.js
-          fetch js/engine.js
-          fetch js/app.js
-          fetch css/style.css
-          fetch tests/e2e.js
+          fetch js/room3d.js https://paste.rs/LGZyW
+          fetch js/engine.js https://paste.rs/g76c9
+          fetch js/app.js https://paste.rs/5LENu
+          fetch css/style.css https://paste.rs/NTTK4
+          fetch tests/e2e.js https://paste.rs/2ge25
           check() {
             size=$(wc -c < "$1" | tr -d ' ')
-            echo "$1: $size bytes"
-            if [ "$size" != "$2" ]; then echo "SIZE MISMATCH for $1 (expected $2)"; exit 1; fi
+            hash=$(sha256sum "$1" | cut -c1-16)
+            echo "$1: $size bytes sha=$hash"
+            if [ "$size" != "$2" ] || [ "$hash" != "$3" ]; then echo "MISMATCH for $1 (expected $2 / $3)"; exit 1; fi
           }
-          check js/room3d.js 34933
-          check js/engine.js 43181
-          check js/app.js 38916
-          check css/style.css 41833
-          check tests/e2e.js 8283
+          check js/room3d.js 34933 2b5e93a3734432a0
+          check js/engine.js 43181 f4310b5570114822
+          check js/app.js 38916 39cfb96306b1b0f0
+          check css/style.css 41833 7837f0c4569ed265
+          check tests/e2e.js 8283 6cc1002a3ceda3a3
           node --check js/room3d.js
           node --check js/engine.js
           node --check js/app.js
-          grep -q "root.Room3D = Room3D" js/room3d.js
-          grep -q "root.JobEngine = JobEngine" js/engine.js
-          grep -q "window.__bh" js/app.js
-          grep -q "term-out" css/style.css
 
       - name: Commit the synced files
         run: |
