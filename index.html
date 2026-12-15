@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05070b">
+  <meta name="description" content="Become a Hacker - a free browser game. Pick a job, crack the locks, upgrade your room.">
+  <title>Become a Hacker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050a08'/%3E%3Ctext x='10' y='44' font-family='monospace' font-size='34' font-weight='bold' fill='%2339ff88'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header id="topbar">
+    <button class="logo" id="logoBtn" type="button" title="Back to your room">BECOME A <span>HACKER</span></button>
+    <div class="top-right">
+      <div class="chip cash" id="chipMoney" title="Money">$ 0</div>
+      <div class="chip" id="chipPc" title="PC level">PC LVL 1</div>
+      <div class="chip heat" id="chipHeat" title="Heat makes the next job start with more trace">HEAT 0%</div>
+      <button class="chip icon-btn" id="btnMute" type="button" title="Sound on or off" aria-label="Toggle sound">SOUND ON</button>
+      <button class="chip icon-btn danger-chip" id="btnReset" type="button" title="Reset progress">RESET</button>
+    </div>
+  </header>
+
+  <main id="screens">
+    <!-- 1. ROOM HUB -->
+    <section id="screen-hub" class="screen active" aria-label="Your room">
+      <div class="hub-stage">
+        <div class="room-host" id="hubRoomHost"></div>
+        <div class="room-fallback" id="roomFallback" hidden>
+          <div class="fb-mon fb1"></div>
+          <div class="fb-mon fb2"></div>
+          <div class="fb-mon fb3"></div>
+          <div class="fb-desk"></div>
+          <div class="fb-note">3D room needs WebGL. The game still works: open the Job Board below.</div>
+        </div>
+        <div class="hub-shade" aria-hidden="true"></div>
+        <div class="hub-hud">
+          <div class="tier-tag" id="tierTag">TIER 0 · START</div>
+          <div class="tier-sub"><span id="tierSub">Old beige CRT. One weak green glow. Bare walls.</span> <b id="tierMoney">$0</b> <span>in the bank.</span></div>
+          <div class="hub-buttons">
+            <button class="btn-big green" id="btnBoard" type="button">
+              <span class="bb-title">JOB BOARD</span>
+              <span class="bb-sub" id="hubBoardSub">Pick a target</span>
+            </button>
+            <button class="btn-big cyan" id="btnShop" type="button">
+              <span class="bb-title">UPGRADE SHOP</span>
+              <span class="bb-sub" id="hubShopSub">PC · Internet · Stealth</span>
+            </button>
+            <button class="btn-mid amber" id="btnCool" type="button">COOL DOWN · $0</button>
+          </div>
+        </div>
+        <div class="hub-stats" id="hubStats"></div>
+        <div class="buy-flash" id="buyFlash" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 2. JOB BOARD -->
+    <section id="screen-board" class="screen" aria-label="Job board">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">JOB BOARD</h2>
+            <p class="page-sub" id="boardSub">Pick a job. Each job pays once in full, and again at 35% for a repeat.</p>
+          </div>
+          <button class="btn-ghost" id="boardBack" type="button">← BACK TO ROOM</button>
+        </div>
+        <div class="board-grid" id="boardGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. TERMINAL JOB SCREEN -->
+    <section id="screen-job" class="screen" aria-label="Job terminal">
+      <div class="job-grid">
+        <aside class="panel job-left">
+          <h2>Active target</h2>
+          <div class="target">
+            <div class="tname" id="jobName"></div>
+            <div class="tmeta" id="jobMeta"></div>
+            <div class="tmeta" id="jobReq"></div>
+            <div class="locks" id="jobLocks"></div>
+          </div>
+          <div class="trace-block">
+            <h2>Trace</h2>
+            <div class="trace-head"><span>DETECTION</span><span id="tracePct">0%</span></div>
+            <div class="trace-bar" id="traceBar"><div class="trace-fill" id="traceFill"></div></div>
+            <div class="trace-timer"><span>TIME LEFT</span><b id="jobTimer">00:00</b></div>
+            <div class="hint" id="traceHints"></div>
+            <button class="btn-mid cyan tunnel-btn" id="btnTunnel" type="button">USE TUNNEL [T] · -30%</button>
+          </div>
+          <div class="ribbon" id="ribbon"></div>
+          <div class="job-left-foot">
+            <button class="btn-ghost" id="jobAbort" type="button">ABORT JOB [ESC]</button>
+          </div>
+        </aside>
+
+        <section class="panel term-panel">
+          <div class="term-top"><span id="termPath">root@ghostbox:~ /job/</span><span>connection 12 ms</span></div>
+          <div class="term" id="termBody">
+            <div class="term-bar">
+              <span><span class="g" id="termDot">●</span> <span id="termMode">SECURE LINK ACTIVE</span></span>
+              <span id="termTrace">TRACE 0%</span>
+              <span id="termTime">TIME LEFT 00:00</span>
+            </div>
+            <div class="term-out" id="termOut" aria-live="polite"></div>
+            <div class="mg-area" id="mgArea"></div>
+            <div class="term-inputrow" id="inputRow">
+              <span class="prompt">$</span>
+              <span class="cursor" aria-hidden="true"></span>
+              <input id="termInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Terminal command" maxlength="80">
+            </div>
+          </div>
+          <div class="term-foot"><span>ENTER = run command</span><span>TAB = autocomplete</span><span>ESC = abort job</span></div>
+        </section>
+
+        <aside class="panel job-right">
+          <h2>Job board</h2>
+          <div class="mini-jobs" id="jobList"></div>
+          <button class="btn-main" id="btnRun" type="button">RUN COMMAND</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. UPGRADE SHOP -->
+    <section id="screen-shop" class="screen" aria-label="Upgrade shop">
+      <div class="page shop-page">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">UPGRADE SHOP</h2>
+            <p class="page-sub">Spend your money. The room changes the moment you buy.</p>
+          </div>
+          <button class="btn-ghost" id="shopBack" type="button">← BACK TO ROOM</button>
+        </div>
+        <div class="shop-grid">
+          <aside class="panel shop-room-panel">
+            <h2>Your room</h2>
+            <div class="room-host shop-room" id="shopRoomHost"></div>
+            <div class="buy-flash" id="shopBuyFlash" aria-live="polite"></div>
+            <div class="shop-room-info">
+              <div class="tier-tag small" id="shopTierTag">TIER 0 · START</div>
+              <div class="tier-sub small" id="shopTierSub">Old beige CRT. One weak green glow. Bare walls.</div>
+              <div class="shop-stats" id="shopStats"></div>
+            </div>
+          </aside>
+          <div class="shop-main">
+            <div class="tabs" id="shopTabs"></div>
+            <p class="shop-hint" id="shopHint"></p>
+            <div class="upgrades" id="shopList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="danger-flash" id="dangerFlash" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- WIN OVERLAY -->
+  <div class="overlay" id="overlayWin" hidden>
+    <div class="overlay-card win" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="ov-kicker" id="winKicker">JOB COMPLETE</div>
+      <div class="ov-title" id="winTitle">HACK COMPLETE</div>
+      <div class="ov-target" id="winTarget"></div>
+      <div class="ov-pay"><span>PAYOUT</span><b id="winPay">$0</b></div>
+      <div class="ov-note" id="winNote"></div>
+      <div class="ov-stats" id="winStats"></div>
+      <div class="ov-extra" id="winExtra"></div>
+      <div class="ov-buttons">
+        <button class="btn-main" id="winContinue" type="button">CONTINUE</button>
+        <button class="btn-ghost strong" id="winBoard" type="button">JOB BOARD →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAIL OVERLAY -->
+  <div class="overlay" id="overlayFail" hidden>
+    <div class="overlay-card fail" role="dialog" aria-modal="true" aria-labelledby="failTitle">
+      <div class="ov-kicker">JOB FAILED</div>
+      <div class="ov-title" id="failTitle">CONNECTION DROPPED</div>
+      <div class="ov-reason" id="failReason"></div>
+      <div class="ov-stats" id="failStats"></div>
+      <div class="ov-buttons">
+        <button class="btn-main danger" id="failRetry" type="button">RETRY JOB</button>
+        <button class="btn-ghost strong" id="failBack" type="button">BACK TO ROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET OVERLAY -->
+  <div class="overlay" id="overlayReset" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+      <div class="ov-kicker">START AGAIN</div>
+      <div class="ov-title small" id="resetTitle">RESET PROGRESS?</div>
+      <div class="ov-note">This deletes your money, upgrades, heat, job records and best times. It cannot be undone.</div>
+      <div class="ov-buttons">
+        <button class="btn-ghost strong" id="resetCancel" type="button">CANCEL</button>
+        <button class="btn-main danger" id="resetConfirm" type="button">RESET EVERYTHING</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/room3d.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
