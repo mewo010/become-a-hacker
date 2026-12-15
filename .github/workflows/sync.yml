@@ -1,0 +1,56 @@
+name: Sync source files (one-time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch and verify source files
+        run: |
+          BASE="https://pv-df851a1ca490-a37l-59c11421-9d94-4012-bdc9-6197b51f38f8.freebuff.site"
+          fetch() {
+            mkdir -p "$(dirname "$1")"
+            curl -fsSL --retry 4 --retry-delay 2 -o "$1" "$BASE/$1?run=$GITHUB_RUN_ID"
+          }
+          fetch js/room3d.js
+          fetch js/engine.js
+          fetch js/app.js
+          fetch css/style.css
+          fetch tests/e2e.js
+          check() {
+            size=$(wc -c < "$1" | tr -d ' ')
+            echo "$1: $size bytes"
+            if [ "$size" != "$2" ]; then echo "SIZE MISMATCH for $1 (expected $2)"; exit 1; fi
+          }
+          check js/room3d.js 34933
+          check js/engine.js 43181
+          check js/app.js 38916
+          check css/style.css 41833
+          check tests/e2e.js 8283
+          node --check js/room3d.js
+          node --check js/engine.js
+          node --check js/app.js
+          grep -q "root.Room3D = Room3D" js/room3d.js
+          grep -q "root.JobEngine = JobEngine" js/engine.js
+          grep -q "window.__bh" js/app.js
+          grep -q "term-out" css/style.css
+
+      - name: Commit the synced files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js css tests
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Add room renderer, job engine, app logic, styles and e2e test"
+            git push
+          fi
